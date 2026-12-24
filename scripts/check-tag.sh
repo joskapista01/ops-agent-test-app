@@ -17,7 +17,8 @@ if git diff --quiet "$1" HEAD -- src Dockerfile .dockerignore; then
 fi
 old=$(git show "$1:$file" 2>/dev/null | tag || true)
 if [ "$old" = "$new" ] || [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -1)" != "$new" ]; then
-  echo "the image changes, so raise newTag in $file above $old" >&2
+  # GitHub shows a line in this format on the pull request itself.
+  echo "::error file=$file,title=Raise the image tag::This pull request changes the image, so raise newTag above $old here. Published tags are never overwritten."
   exit 1
 fi
 echo "image changes, tag ${old:-none} -> $new"

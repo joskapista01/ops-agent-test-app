@@ -6,4 +6,4 @@ resources:
   - service.yaml
 images:
   - name: ghcr.io/joskapista01/ops-agent-test-app
-    newTag: "0.1.0" # raise this in the same pull request as a change to src/ or the Dockerfile
+    newTag: "0.2.0" # raise this in the same pull request as a change to src/ or the Dockerfile
