@@ -30,11 +30,19 @@ python3 -m unittest discover -s tests
 docker build -t app:ci . && kubectl kustomize apps/shop | python3 scripts/smoke.py app:ci
 ```
 
+## Changing tests or CI
+
+A pull request that changes `tests/`, `scripts/` or `.github/` gets the label `⚠ touches-tests`, a comment that lists the
+files, and a check that fails until the description names each file under `## Test and CI changes` and says why. The check
+comes from [local-platform](https://github.com/joskapista01/local-platform#pull-requests-that-change-tests-or-ci).
+
 ## Who may do what
 
 - **CI** runs on GitHub-hosted runners only. The repo is public, and a self-hosted runner would run code from pull
   requests on its host.
 - **Pull requests** run with a read-only token and no secrets. Only the `publish` job, on `main`, can write packages.
+- **`flag-test-changes`** is the exception: its token can write to pull requests. It runs the version on `main` and never
+  checks out the pull request.
 - A branch in this repo could still edit the workflow file and give itself more. So a token used by an agent should be
   fine-grained, with Contents and Pull requests only. Without the Workflows permission, GitHub refuses pushes that
   change `.github/workflows/`.
