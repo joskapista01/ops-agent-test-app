@@ -19,7 +19,7 @@ spec:
           image: ghcr.io/joskapista01/ops-agent-test-app # the tag is in kustomization.yaml
           env:
             - name: CACHE_MB
-              value: "96MB"
+              value: "96"
           ports:
             - containerPort: 8080
           readinessProbe:
