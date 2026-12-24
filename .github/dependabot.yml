@@ -1,0 +1,8 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+  - package-ecosystem: docker # these pull requests also need a higher image tag, see README.md
+    directory: /
+    schedule: {interval: monthly}
