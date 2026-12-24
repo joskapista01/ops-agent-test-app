@@ -1,0 +1,58 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KUBERNETES_VERSION: 1.37.4
+      KUBECONFORM_VERSION: v0.8.0
+      KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a pull request is checked out as a merge commit, its first parent is the base
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Image tag is raised when the image changes
+        if: github.event_name == 'pull_request'
+        run: scripts/check-tag.sh HEAD^1
+      - name: Manifests are valid
+        run: |
+          curl -fsSLo /tmp/kubeconform.tgz "https://github.com/yannh/kubeconform/releases/download/$KUBECONFORM_VERSION/kubeconform-linux-amd64.tar.gz"
+          echo "$KUBECONFORM_SHA256  /tmp/kubeconform.tgz" | sha256sum -c
+          tar -xzf /tmp/kubeconform.tgz -C /tmp kubeconform
+          kubectl kustomize apps/shop > /tmp/rendered.yaml
+          /tmp/kubeconform -strict -summary -kubernetes-version "$KUBERNETES_VERSION" /tmp/rendered.yaml
+      - name: App starts with the settings from the manifests
+        run: |
+          docker build --tag app:ci .
+          python3 scripts/smoke.py app:ci < /tmp/rendered.yaml
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      - run: scripts/publish.sh
